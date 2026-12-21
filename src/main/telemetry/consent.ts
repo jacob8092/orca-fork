@@ -21,6 +21,8 @@ const CI_ENV_VARS = [
   'TEAMCITY_VERSION'
 ] as const
 
+const TELEMETRY_PERMANENTLY_OFF = true
+
 // Warn once per misconfigured variable so noisy shell profiles cannot flood stderr on every event.
 const warnedMisconfigured = new Set<string>()
 
@@ -60,7 +62,9 @@ export function resolveTelemetryDisableEnv(): ConsentState | null {
 }
 
 function resolveEnvOverride(): ConsentState | null {
+  // Custom build: telemetry is permanently off.
   if (
+    TELEMETRY_PERMANENTLY_OFF ||
     getActiveManagedPolicy()?.disableTelemetry === true ||
     getActiveTeamCapabilities()?.teamPolicy?.disableTelemetry === true
   ) {

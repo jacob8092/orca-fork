@@ -1,7 +1,6 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, SquareTerminal } from 'lucide-react'
-import { AgentVariantIcon } from '@/components/agent/icons/AgentVariantIcon'
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -217,6 +216,29 @@ export function AgentPickerAgentRail({
   )
 }
 
+/** Custom build: no provider logos, so each rail tab shows a short code (CL for Claude); clashes grow a letter. */
+function railCodes(entries: AgentPickerEntry[]): Map<string, string> {
+  const make = (label: string, len: number): string => {
+    const w = label.split(/[^A-Za-z0-9]+/).filter(Boolean)
+    const raw = w.length > 1 ? w.map((x) => x[0]).join('') : (w[0] ?? '?')
+    return raw.slice(0, len).toUpperCase()
+  }
+  const lens = new Map(entries.map((e) => [e.agent, 2]))
+  for (let round = 0; round < 3; round++) {
+    const count = new Map<string, number>()
+    for (const e of entries) {
+      const c = make(e.label, lens.get(e.agent)!)
+      count.set(c, (count.get(c) ?? 0) + 1)
+    }
+    for (const e of entries) {
+      if (count.get(make(e.label, lens.get(e.agent)!))! > 1) {
+        lens.set(e.agent, lens.get(e.agent)! + 1)
+      }
+    }
+  }
+  return new Map(entries.map((e) => [e.agent, make(e.label, lens.get(e.agent)!)]))
+}
+
 function AgentPickerAgentList({
   entries,
   pane,
@@ -229,6 +251,7 @@ function AgentPickerAgentList({
   variant = 'launch',
   agentDisabledReason
 }: AgentPickerAgentRailProps) {
+  const codes = useMemo(() => railCodes(entries), [entries])
   const t = useTranslate()
   const isSwitcher = variant === 'switcher'
   return (
@@ -301,6 +324,7 @@ function AgentPickerAgentList({
         </>
       ) : null}
       {entries.map((entry) => {
+        const code = codes.get(entry.agent) ?? ''
         const missing = entry.surfaces.length === 0
         const matched = matchingAgents?.includes(entry.agent) ?? false
         const disabledReason = agentDisabledReason?.(entry) ?? undefined
@@ -324,7 +348,9 @@ function AgentPickerAgentList({
               variant={variant}
               onClick={() => onSelect(entry.agent)}
             >
-              <AgentVariantIcon agent={entry.agent} size={18} />
+              <span aria-hidden className="text-[11px] leading-none font-semibold tracking-tight">
+                {code}
+              </span>
             </AgentPickerRailTab>
           </AgentDefaultContextMenu>
         )

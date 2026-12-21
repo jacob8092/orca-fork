@@ -15,21 +15,7 @@ import { StatusBarUsageEmptyCta } from './usage/StatusBarUsageEmptyCta'
 import { StatusBarUsageChangeNotices } from './usage/StatusBarUsageChangeNotices'
 import { isUsageDialogTarget } from './usage/ProviderDetailsMenu'
 import { isUsageOptionsMenuTarget } from './usage/UsageOptionsMenu'
-import {
-  ClippedRowProviderSegment,
-  ProviderSegment,
-  isUsageUrgent
-} from './usage/StatusBarProviderSegment'
-import { UsageOverflowChip } from './usage/usage-overflow-chip'
 import { getUsageChipDescription } from './usage/UsageErrorAlert'
-import {
-  USAGE_ROW_LEVELS,
-  chooseUsageRowLayout,
-  type UsageChipFacts,
-  type UsageRowLayout
-} from './composition/status-bar-usage-collapse'
-import { useUsageRowWidths } from './composition/use-usage-row-widths'
-import { UsageUnitLabel, usageChipShowsPercentage } from './usage/usage-unit-label'
 import type { useStatusBarController } from './composition/use-status-bar-controller'
 
 type StatusBarController = NonNullable<ReturnType<typeof useStatusBarController>>
@@ -50,7 +36,6 @@ export function StatusBarUsageArea({
   controller: StatusBarController
 }): React.JSX.Element {
   const t = useTranslate()
-  const [usageAreaRef, usageWidths] = useUsageRowWidths()
   const {
     anyFetching,
     anyVisible,
@@ -65,28 +50,8 @@ export function StatusBarUsageArea({
     statusBarUsageMode,
     usageSurface,
     usageMenuFocusHandoff,
-    usageMenuOpen,
-    usagePercentageDisplay
+    usageMenuOpen
   } = controller
-  const levelMode = (level: number) =>
-    USAGE_ROW_LEVELS[level]?.tightestOnly ? 'compact' : statusBarUsageMode
-  const chipFacts: UsageChipFacts[] = rosterProviders.map((p) => ({
-    provider: p.provider,
-    urgent: isUsageUrgent(p),
-    percentage: [
-      usageChipShowsPercentage(p, levelMode(0), t),
-      usageChipShowsPercentage(p, levelMode(1), t),
-      usageChipShowsPercentage(p, levelMode(2), t)
-    ]
-  }))
-  const usageLayout: UsageRowLayout = usageWidths
-    ? chooseUsageRowLayout(usageWidths, chipFacts)
-    : { level: 0, collapsed: [] }
-  const usageMode = levelMode(usageLayout.level)
-  const usageCompact = USAGE_ROW_LEVELS[usageLayout.level]?.compact ?? false
-  const shownProviders = rosterProviders.filter((p) => !usageLayout.collapsed.includes(p.provider))
-  const hiddenProviders = rosterProviders.filter((p) => usageLayout.collapsed.includes(p.provider))
-  const showUnitLabel = shownProviders.some((p) => usageChipShowsPercentage(p, usageMode, t))
   // Why: chips show errors as bare alerts, so the menu button carries their messages for keyboard users.
   const alertDescriptionId = useId()
   const alertDescription = rosterProviders
@@ -100,7 +65,6 @@ export function StatusBarUsageArea({
   // every provider. Its form is chosen from widths measured off-layout (see useUsageRowWidths).
   return (
     <div
-      ref={usageAreaRef}
       data-usage-area=""
       className={cn(
         'relative flex flex-1 items-center overflow-clip [overflow-clip-margin:3px] text-[11px]',
@@ -138,32 +102,9 @@ export function StatusBarUsageArea({
                       {alertDescription}
                     </span>
                   ) : null}
-                  {showUnitLabel ? <UsageUnitLabel display={usagePercentageDisplay} /> : null}
-                  {/* A picked machine with no usage still needs something to click. */}
-                  {rosterProviders.length === 0 ? (
-                    <span className="text-muted-foreground">
-                      {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
-                    </span>
-                  ) : null}
-                  {shownProviders.map((p) => (
-                    <ClippedRowProviderSegment
-                      key={p.provider}
-                      p={p}
-                      compact={usageCompact}
-                      display={usagePercentageDisplay}
-                      mode={usageMode}
-                      barMode={statusBarUsageMode}
-                      hostLabel={remoteOwner?.label}
-                    />
-                  ))}
-                  {hiddenProviders.length > 0 ? (
-                    <UsageOverflowChip
-                      hidden={hiddenProviders}
-                      providerCount={rosterProviders.length}
-                      display={usagePercentageDisplay}
-                      hostLabel={remoteOwner?.label}
-                    />
-                  ) : null}
+                  <span className="text-muted-foreground">
+                    {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
+                  </span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
@@ -233,45 +174,6 @@ export function StatusBarUsageArea({
           </Tooltip>
         )}
       </div>
-      {hasVisibleUsageMeters ? (
-        // Why: every chip in every form, never shown and never changed by the layout choice.
-        <div
-          aria-hidden="true"
-          inert
-          className="pointer-events-none invisible absolute left-0 top-0 flex w-max items-center"
-        >
-          <span data-measure-unit="" className="inline-flex">
-            <UsageUnitLabel display={usagePercentageDisplay} />
-          </span>
-          {rosterProviders.flatMap((p) =>
-            USAGE_ROW_LEVELS.map((level, index) => (
-              <span
-                key={`${p.provider}-${index}`}
-                data-measure-chip={p.provider}
-                data-measure-level={index}
-                className="inline-flex"
-              >
-                <ProviderSegment
-                  p={p}
-                  compact={level.compact}
-                  display={usagePercentageDisplay}
-                  mode={levelMode(index)}
-                  barMode={statusBarUsageMode}
-                  countdownActive={false}
-                  measuring
-                />
-              </span>
-            ))
-          )}
-          <span data-measure-more="" className="inline-flex">
-            <UsageOverflowChip
-              hidden={[]}
-              providerCount={rosterProviders.length}
-              display={usagePercentageDisplay}
-            />
-          </span>
-        </div>
-      ) : null}
     </div>
   )
 }

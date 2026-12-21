@@ -8,7 +8,6 @@ import {
 } from '@/components/agent/status/AgentStateDot'
 import { AgentChildRowContent } from '@/components/agent/status/AgentChildRowContent'
 import type { DashboardAgentRow as DashboardAgentRowData } from '@/components/dashboard/rows/dashboard-agent-row'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { cn } from '@/lib/class-names'
 import { viewClaudeAgentFromRow } from '@/lib/agent-session/navigation/claude-agent-row-view'
@@ -135,7 +134,6 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   collapsedChildAgentsState,
   onToggleChildAgents,
   isFocusedPane = false,
-  hideIdentityIcon = false,
   cacheTimerActive = true,
   isUnvisited = false
 }: CompactAgentRowProps) {
@@ -148,7 +146,6 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     childAgentCount > 0 &&
     typeof onToggleChildAgents === 'function'
   // Child agentType contains its name, not a provider; nesting conveys identity without a misleading letter icon.
-  const hideIcon = hideIdentityIcon || agent.rowSource === 'subagent'
   const { presentation, dotStateOverride } = resolveRowProgramStatus(agent)
   const dotState = dotStateOverride ?? getAgentDotState(agent)
   const { name: conversationName, forked } = useAgentRowConversationNaming(agent)
@@ -286,11 +283,6 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
             progress={presentation.progress}
             unread={isUnvisited}
           />
-          {!hideIcon && (
-            <span className="inline-flex shrink-0" title={formatAgentTypeLabel(agent.agentType)}>
-              <AgentTypeIcon agentType={agent.agentType} size={13} />
-            </span>
-          )}
           {modelChip ? (
             <span className="flex min-w-0 flex-1 items-center gap-1">
               {line}

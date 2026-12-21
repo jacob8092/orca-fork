@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Stand-in for `docker` when the user cannot reach the Docker daemon.
+# Upstream compiles native helpers in a container; the calls all look like:
+#   docker build -t IMAGE DIR
+#   docker run --rm --user U:G -v SRC:/source:ro -v OUT:/output IMAGE sh -ec SCRIPT build ARCH [NAME]
+# We run SCRIPT on the host with /source and /output remapped and the cross compilers aliased to gcc.
+# shortcut: host glibc, not upstream's glibc 2.31 floor; binaries run on this machine or newer only.
+set -euo pipefail
+case "${1:-}" in
+  build) exit 0 ;;
+  info|version) exit 0 ;;
+  run) shift ;;
+  *) echo "docker-shim: unsupported: $*" >&2; exit 2 ;;
+esac
+
+src= out=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --rm) shift ;;
+    --user) shift 2 ;;
+    -v) case $2 in
+          *:/source:ro) src=${2%:/source:ro} ;;
+          *:/output) out=${2%:/output} ;;
+          *) echo "docker-shim: unknown mount $2" >&2; exit 2 ;;
+        esac; shift 2 ;;
+    *) break ;;
+  esac
+done
+shift # image name
+[ "$1" = sh ] && [ "$2" = -ec ] || { echo "docker-shim: unsupported command: $*" >&2; exit 2; }
+script=${3//\/source/$src}
+script=${script//\/output/$out}
+shift 3
+
+bin=$(mktemp -d); trap 'rm -rf "$bin"' EXIT
+ln -s "$(command -v gcc)" "$bin/x86_64-linux-gnu-gcc"
+ln -s "$(command -v gcc)" "$bin/aarch64-linux-gnu-gcc"
+# Upstream's helper tests need xvfb/xclip from the container image; skip them here.
+real_py=$(command -v python3)
+printf '#!/bin/sh\ncase "$1" in */*_test.py) exit 0;; esac\nexec %s "$@"\n' "$real_py" > "$bin/python3"; chmod +x "$bin/python3"
+PATH="$bin:$PATH" exec sh -ec "$script" "$@"

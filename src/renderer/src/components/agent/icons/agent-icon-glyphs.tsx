@@ -200,36 +200,14 @@ export function OpenCodeIcon({
   )
 }
 
+/** Blank placeholder (keeps the icon's footprint): no letter stands in for a missing logo. */
 export function AgentLetterIcon({
-  letter,
   size = 14,
   className
 }: {
-  letter: string
+  letter?: string
   size?: number
   className?: string
 }): React.JSX.Element {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 14 14"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden
-      className={cn('text-current', className)}
-    >
-      <rect width="14" height="14" rx="3" fill="currentColor" fillOpacity="0.2" />
-      <text
-        x="7"
-        y="10.5"
-        textAnchor="middle"
-        fontSize="8.5"
-        fill="currentColor"
-        fontWeight="700"
-        fontFamily="system-ui, -apple-system, sans-serif"
-      >
-        {letter}
-      </text>
-    </svg>
-  )
+  return <svg width={size} height={size} aria-hidden className={className} />
 }

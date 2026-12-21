@@ -217,15 +217,17 @@ export function ActivityInboxRow({
         className="relative flex w-full flex-col gap-1 rounded-lg border border-transparent px-1.5 py-1.5 text-left outline-none worktree-sidebar-card-hover focus-visible:ring-2 focus-visible:ring-ring/50"
       >
         <span className="flex min-w-0 items-start gap-1.5">
-          <span
-            className={cn(
-              'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center',
-              pick && 'group-data-[picking=true]/inbox:invisible',
-              pick?.picked && 'invisible'
-            )}
-          >
-            {avatar}
-          </span>
+          {avatar ? (
+            <span
+              className={cn(
+                'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center',
+                pick && 'group-data-[picking=true]/inbox:invisible',
+                pick?.picked && 'invisible'
+              )}
+            >
+              {avatar}
+            </span>
+          ) : null}
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="flex min-w-0 items-start gap-2">
               <span
